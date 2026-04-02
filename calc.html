@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字差值百分比计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .calculator {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #4a6cf7;
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.1);
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4a6cf7 0%, #3a56d4 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-bottom: 20px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 108, 247, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result-container {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .result {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a6cf7;
+            margin-bottom: 5px;
+        }
+        
+        .formula {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .hint {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .error {
+            border-color: #ff4757 !important;
+        }
+        
+        .error-message {
+            color: #ff4757;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <h1>数字差值百分比计算器</h1>
+        <div class="subtitle">计算两个数字之间的百分比变化</div>
+        
+        <div class="input-group">
+            <label for="ip1">第一个数字（原始值）</label>
+            <input type="number" id="ip1" placeholder="请输入数字，例如：100" step="any">
+            <div id="error1" class="error-message"></div>
+        </div>
+        
+        <div class="input-group">
+            <label for="ip2">第二个数字（新值）</label>
+            <input type="number" id="ip2" placeholder="请输入数字，例如：150" step="any">
+            <div id="error2" class="error-message"></div>
+        </div>
+        
+        <button id="btn">计算差值百分比</button>
+        
+        <div class="result-container">
+            <div class="result" id="result">等待计算...</div>
+            <div class="formula" id="formula">(新值 - 原始值) ÷ 原始值 × 100%</div>
+        </div>
+        
+        <div class="hint">提示：在任意位置按 Enter 键或点击按钮进行计算</div>
+        
+        <div class="footer">
+            差值百分比 = [(第二个数 - 第一个数) ÷ 第一个数] × 100%
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const ip1 = document.getElementById('ip1');
+        const ip2 = document.getElementById('ip2');
+        const btn = document.getElementById('btn');
+        const result = document.getElementById('result');
+        const formula = document.getElementById('formula');
+        
+        // 自动聚焦功能
+        document.addEventListener('keydown', function(event) {
+            // 跳过功能键
+            if (event.ctrlKey || event.altKey || event.metaKey || 
+                event.key === 'Tab' || event.key === 'Escape' ||
+                event.key.startsWith('F') || event.key === 'Shift') {
+                return;
+            }
+            
+            // 如果是回车键，进行计算
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                calculatePercentage();
+                return;
+            }
+            
+            // 检查当前焦点是否在输入框中
+            const activeElement = document.activeElement;
+            if (activeElement !== ip1 && activeElement !== ip2) {
+                // 不在输入框中，自动聚焦到第一个输入框
+                ip1.focus();
+            }
+        });
+        
+        // 清除错误状态
+        function clearError() {
+            ip1.classList.remove('error');
+            ip2.classList.remove('error');
+            document.getElementById('error1').textContent = '';
+            document.getElementById('error2').textContent = '';
+        }
+        
+        // 计算百分比函数
+        function calculatePercentage() {
+            clearError();
+            
+            const value1 = ip1.value.trim();
+            const value2 = ip2.value.trim();
+            
+            // 验证输入
+            if (value1 === '') {
+                ip1.classList.add('error');
+                document.getElementById('error1').textContent = '请输入第一个数字';
+                ip1.focus();
+                return;
+            }
+            
+            if (value2 === '') {
+                ip2.classList.add('error');
+                document.getElementById('error2').textContent = '请输入第二个数字';
+                ip2.focus();
+                return;
+            }
+            
+            const num1 = parseFloat(value1);
+            const num2 = parseFloat(value2);
+            
+            if (isNaN(num1)) {
+                ip1.classList.add('error');
+                document.getElementById('error1').textContent = '请输入有效的数字';
+                ip1.focus();
+                return;
+            }
+            
+            if (isNaN(num2)) {
+                ip2.classList.add('error');
+                document.getElementById('error2').textContent = '请输入有效的数字';
+                ip2.focus();
+                return;
+            }
+            
+            if (num1 === 0) {
+                ip1.classList.add('error');
+                document.getElementById('error1').textContent = '第一个数字不能为0（避免除以0）';
+                ip1.focus();
+                return;
+            }
+            
+            // 计算百分比
+            const percentage = ((num2 - num1) / num1) * 100;
+            
+            // 显示结果
+            let percentageText = '';
+            let color = '#4a6cf7'; // 默认蓝色
+            
+            if (percentage > 0) {
+                percentageText = `+${percentage.toFixed(2)}%`;
+                color = '#2ecc71'; // 绿色表示增长
+                result.innerHTML = `<span style="color: ${color}">${percentageText}</span>`;
+                formula.textContent = `${num2} 比 ${num1} 增加了 ${Math.abs(percentage).toFixed(2)}%`;
+            } else if (percentage < 0) {
+                percentageText = `${percentage.toFixed(2)}%`;
+                color = '#e74c3c'; // 红色表示减少
+                result.innerHTML = `<span style="color: ${color}">${percentageText}</span>`;
+                formula.textContent = `${num2} 比 ${num1} 减少了 ${Math.abs(percentage).toFixed(2)}%`;
+            } else {
+                percentageText = '0.00%';
+                color = '#f39c12'; // 橙色表示无变化
+                result.innerHTML = `<span style="color: ${color}">${percentageText}</span>`;
+                formula.textContent = '两个数字相等，无变化';
+            }
+        }
+        
+        // 按钮点击事件
+        btn.addEventListener('click', calculatePercentage);
+        
+        // 输入框回车键计算
+        ip1.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                ip2.focus();
+            }
+        });
+        
+        ip2.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                calculatePercentage();
+            }
+        });
+        
+        // 输入时清除错误状态
+        ip1.addEventListener('input', clearError);
+        ip2.addEventListener('input', clearError);
+        
+        // 页面加载时聚焦到第一个输入框
+        window.addEventListener('load', function() {
+            ip1.focus();
+        });
+
+        // 修改按钮事件监听，添加passive选项
+        btn.addEventListener('click', calculatePercentage, { passive: false });
+
+        // 在文件末尾添加这个iOS特定修复
+        if (navigator.userAgent.match(/(iPod|iPhone|iPad)/)) {
+            // 重新绑定所有事件
+            setTimeout(() => {
+                const btn = document.getElementById('btn');
+                const ip1 = document.getElementById('ip1');
+                const ip2 = document.getElementById('ip2');
+                
+                // 移除并重新添加事件
+                const newBtn = btn.cloneNode(true);
+                btn.parentNode.replaceChild(newBtn, btn);
+                
+                // 重新绑定事件
+                newBtn.addEventListener('click', calculatePercentage);
+                newBtn.id = 'btn';
+                
+                console.log('iOS事件重新绑定完成');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
